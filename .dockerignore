@@ -1,0 +1,10 @@
+**/__pycache__
+**/*.py[cod]
+.git
+.gitignore
+.venv
+.env
+*.log
+log.txt
+shortener.txt
+downloads/*
