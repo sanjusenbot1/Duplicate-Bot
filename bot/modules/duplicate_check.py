@@ -118,7 +118,21 @@ async def check_duplicates(_, message):
     )
 
     try:
-        chat = await client.get_chat(chat_id)
+        # A Pyrogram session may not have the private channel's access hash
+        # cached yet, even when the account has already joined the channel.
+        # Loading dialogs populates the session peer cache.
+        try:
+            chat = await client.get_chat(chat_id)
+        except PeerIdInvalid:
+            chat = None
+            async for dialog in client.get_dialogs():
+                if int(dialog.chat.id) == chat_id:
+                    chat = dialog.chat
+                    break
+            if chat is None:
+                # Retry after get_dialogs has populated Pyrogram's peer cache.
+                chat = await client.get_chat(chat_id)
+
         chat_title = chat.title or str(chat_id)
     except (PeerIdInvalid, ChannelInvalid, ChannelPrivate):
         mark_scan_end(user_id)
