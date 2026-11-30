@@ -24,12 +24,12 @@ basicConfig(
 )
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def homepage(request: Request):
     return templates.TemplateResponse(request, "landing.html")
 
 
-@app.get("/health", response_class=JSONResponse)
+@app.api_route("/health", methods=["GET", "HEAD"], response_class=JSONResponse)
 async def health():
     return {"status": "ok", "service": "duplicate-telegram-bot"}
 
