@@ -118,20 +118,37 @@ async def check_duplicates(_, message):
     )
 
     try:
-        # A Pyrogram session may not have the private channel's access hash
-        # cached yet, even when the account has already joined the channel.
-        # Loading dialogs populates the session peer cache.
+        # Resolve private channel using the USER session peer database.
+        chat = None
+        dialog_count = 0
+        matched_dialog = False
+
         try:
+            await client.resolve_peer(chat_id)
             chat = await client.get_chat(chat_id)
         except PeerIdInvalid:
-            chat = None
             async for dialog in client.get_dialogs():
+                dialog_count += 1
                 if int(dialog.chat.id) == chat_id:
                     chat = dialog.chat
+                    matched_dialog = True
                     break
-            if chat is None:
-                # Retry after get_dialogs has populated Pyrogram's peer cache.
-                chat = await client.get_chat(chat_id)
+
+            LOGGER.info(
+                f"Peer Debug | User: {client.me.id} | "
+                f"Target: {chat_id} | Dialogs checked: {dialog_count} | "
+                f"Match: {matched_dialog}"
+            )
+
+            if not matched_dialog:
+                raise RuntimeError(
+                    f"Channel {chat_id} not found in USER SESSION dialogs. "
+                    f"User account: {client.me.id}. "
+                    "Verify membership using this exact session."
+                )
+
+            await client.resolve_peer(chat_id)
+            chat = await client.get_chat(chat_id)
 
         chat_title = chat.title or str(chat_id)
     except (PeerIdInvalid, ChannelInvalid, ChannelPrivate):
